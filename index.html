@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="manifest" href="manifest.json">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kasir Printing</title>
+
+<style>
+body{
+font-family:Arial;
+padding:15px;
+background:#f5f5f5;
+}
+
+.card{
+background:white;
+padding:15px;
+border-radius:10px;
+box-shadow:0 4px 10px rgba(0,0,0,0.1);
+margin-bottom:15px;
+}
+
+.row{
+display:flex;
+gap:5px;
+margin-bottom:8px;
+}
+
+select, input{
+padding:12px;
+font-size:16px;
+border-radius:6px;
+border:1px solid #ddd;
+}
+
+select{flex:2;}
+input{flex:1;}
+
+button{
+width:100%;
+padding:15px;
+font-size:18px;
+background:#211a9b;
+color:white;
+border:none;
+border-radius:8px;
+margin-top:10px;
+}
+
+.resetBtn{
+background:#999;
+}
+
+.totalBox{
+font-size:30px;
+font-weight:bold;
+text-align:center;
+margin:15px 0;
+color:#211a9b;
+}
+</style>
+</head>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('service-worker.js');
+}
+</script>
+
+<body>
+
+<div class="card">
+<h3>Nama Pelanggan</h3>
+<input type="text" id="nama" style="width:100%;">
+</div>
+
+<div class="card">
+<h3>Produk</h3>
+
+<div id="produkList"></div>
+
+<button onclick="tambahBaris()">+ Tambah Produk</button>
+
+<div class="totalBox">
+Rp <span id="totalSemua">0</span>
+</div>
+
+<label>Pembayaran</label>
+<select id="pembayaran" style="width:100%;">
+<option>Tunai</option>
+<option>E-money</option>
+</select>
+
+<button onclick="kirim()">Simpan Transaksi</button>
+<button class="resetBtn" onclick="resetKasir()">Reset</button>
+
+</div>
+
+<script>
+
+function formatRupiah(angka){
+return new Intl.NumberFormat("id-ID").format(angka);
+}
+
+function hargaProduk(jenis){
+if(jenis=="Hitam Putih") return 250;
+if(jenis=="Warna") return 1000;
+if(jenis=="Full Warna") return 1500;
+return 0;
+}
+
+function tambahBaris(){
+
+let div = document.createElement("div");
+div.className="row";
+
+div.innerHTML = `
+<select onchange="updateTotal()">
+<option>Hitam Putih</option>
+<option>Warna</option>
+<option>Full Warna</option>
+</select>
+
+<input type="number" placeholder="Jumlah" oninput="updateTotal()">
+
+<input type="text" placeholder="Total" readonly>
+`;
+
+document.getElementById("produkList").appendChild(div);
+}
+
+function updateTotal(){
+
+let rows = document.querySelectorAll("#produkList .row");
+let totalSemua = 0;
+
+rows.forEach(row=>{
+let jenis = row.children[0].value;
+let unit = parseInt(row.children[1].value) || 0;
+
+let harga = hargaProduk(jenis);
+let total = harga * unit;
+
+row.children[2].value = formatRupiah(total);
+totalSemua += total;
+});
+
+document.getElementById("totalSemua").innerText = formatRupiah(totalSemua);
+}
+
+function kirim(){
+
+let rows = document.querySelectorAll("#produkList .row");
+let nama = document.getElementById("nama").value || "-";
+let pembayaran = document.getElementById("pembayaran").value;
+let waktu = new Date().toLocaleString("id-ID");
+
+rows.forEach(row=>{
+
+let produk = row.children[0].value;
+let unit = parseInt(row.children[1].value) || 0;
+
+if(unit == 0) return;
+
+let harga = hargaProduk(produk);
+let total = harga * unit;
+
+fetch("https://script.google.com/macros/s/AKfycbzW-vozb6bFd03TrNLs5OWLFofUhyU99WTFPlvE0Kgx9aFbYLhzFGyTU-KFl9-aLTABwA/exec",{
+method:"POST",
+body:JSON.stringify({
+nama:nama,
+waktu:waktu,
+produk:produk,
+unit:unit,
+harga:harga,
+total:total,
+pembayaran:pembayaran
+})
+});
+
+});
+
+alert("Transaksi tersimpan");
+resetKasir();
+}
+
+function resetKasir(){
+document.getElementById("produkList").innerHTML="";
+document.getElementById("nama").value="";
+document.getElementById("totalSemua").innerText="0";
+tambahBaris();
+}
+
+tambahBaris();
+
+</script>
+
+</body>
+</html>
